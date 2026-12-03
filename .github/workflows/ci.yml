@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # `ray lint` also checks the Raycast organization online, which needs a signed-in Raycast,
+      # so CI runs the same ESLint and Prettier checks directly.
+      - run: npx eslint src
+      - run: npx prettier --check src
+      - run: npm run build
