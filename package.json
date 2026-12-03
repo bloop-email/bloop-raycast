@@ -1,0 +1,114 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "bloop",
+  "title": "Bloop",
+  "description": "Search, read, send and organize your Bloop mail without leaving Raycast.",
+  "icon": "icon.png",
+  "author": "twinkalp10",
+  "owner": "bloop-email",
+  "access": "public",
+  "categories": [
+    "Communication",
+    "Productivity"
+  ],
+  "license": "MIT",
+  "platforms": [
+    "macOS"
+  ],
+  "commands": [
+    {
+      "name": "inbox",
+      "title": "Inbox",
+      "subtitle": "Bloop",
+      "description": "Your newest mail across every account, with every action a keystroke away.",
+      "mode": "view",
+      "keywords": [
+        "mail",
+        "email",
+        "unread"
+      ]
+    },
+    {
+      "name": "search-mail",
+      "title": "Search Mail",
+      "subtitle": "Bloop",
+      "description": "Search your mail in plain words, like \"invoice from Stripe this month\".",
+      "mode": "view",
+      "keywords": [
+        "mail",
+        "email",
+        "find"
+      ],
+      "arguments": [
+        {
+          "name": "query",
+          "placeholder": "Search",
+          "type": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "compose-email",
+      "title": "Compose Email",
+      "subtitle": "Bloop",
+      "description": "Write and send an email, now or later, or save it as a draft.",
+      "mode": "view",
+      "keywords": [
+        "mail",
+        "email",
+        "new",
+        "write",
+        "send"
+      ]
+    }
+  ],
+  "preferences": [
+    {
+      "name": "showPreview",
+      "type": "checkbox",
+      "required": false,
+      "default": true,
+      "title": "Lists",
+      "label": "Show the email beside the list",
+      "description": "Show the selected email's preview next to Inbox and Search results."
+    },
+    {
+      "name": "markReadOnOpen",
+      "type": "checkbox",
+      "required": false,
+      "default": true,
+      "title": "Reading",
+      "label": "Mark emails as read when opened",
+      "description": "Reading an email in Raycast marks it read in Bloop, as opening it there would."
+    },
+    {
+      "name": "customBloopPath",
+      "type": "textfield",
+      "required": false,
+      "title": "Bloop Command Path",
+      "description": "Only needed if Bloop.email isn't in Applications. The path to Bloop.email.app or the bloop command."
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.15.0",
+    "@raycast/utils": "^2.3.3"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "eslint": "^10.0.1",
+    "prettier": "^3.8.1",
+    "react": "^19.2.4",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "prepublishOnly": "echo \"\\n\\nIt seems like you are trying to publish the Raycast extension to npm.\\n\\nIf you did intend to publish it to npm, remove the \\`prepublishOnly\\` script and rerun \\`npm publish\\` again.\\nIf you wanted to publish it to the Raycast Store instead, use \\`npm run publish\\` instead.\\n\\n\" && exit 1",
+    "publish": "npx @raycast/api@latest publish"
+  }
+}
