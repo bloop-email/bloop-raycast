@@ -1,0 +1,40 @@
+name: Bug report
+description: Something in the extension doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: |
+        1. Open Inbox
+        2. Press ⌘E on an email
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: bloop
+    attributes:
+      label: Bloop.email version
+      description: Bloop.email → About Bloop.email
+    validations:
+      required: true
+  - type: input
+    id: raycast
+    attributes:
+      label: Raycast version
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Mail provider
+      multiple: true
+      options: [Gmail, Outlook, iCloud, Yahoo, Fastmail, Other]

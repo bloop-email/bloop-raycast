@@ -1,0 +1,15 @@
+name: Feature request
+description: An idea for a command or an action
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to do from Raycast?
+      description: The thing you want to get done, rather than how it should look.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: How do you do it today?
