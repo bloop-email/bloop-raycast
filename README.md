@@ -8,6 +8,7 @@ Search, read, send and organize your [Bloop.email](https://bloop.email/) mail wi
 |---|---|
 | **Inbox** | Your newest mail from every account, or one account, grouped by day. Press ⌘⌥U for unread only. |
 | **Search Mail** | Bloop's own search, in plain words: “invoice from Stripe this month”, “Ada last week”. |
+| **Ask Bloop AI** | Ask about your mail and get an answer from Bloop's own AI. |
 | **Browse Mailbox** | Flagged, Snoozed, Sent, Drafts, Archive, Spam and All Mail, from every account or one. |
 | **Compose Email** | Write an email from any of your accounts, with Markdown, attachments, templates and signatures. Send it now, schedule it, or open it as a draft in Bloop. |
 | **Quick Send** | An email in one line: To, Subject, Message, Enter. |
@@ -17,6 +18,15 @@ Search, read, send and organize your [Bloop.email](https://bloop.email/) mail wi
 | **Templates** | Your Bloop templates, previewed, one keystroke from a new email. |
 | **Unread in Menu Bar** | Your unread count in the menu bar, with your newest mail a click away. Hold ⌥ to mark one read. |
 | **Check for New Mail**, **Undo Last Change**, **Open Bloop** | Straight away, no window. |
+
+## Bloop AI
+
+Bloop's own AI works from Raycast, with the AI you chose in **Bloop.email → Settings → AI**: Apple Intelligence, your own OpenAI, Claude, Gemini or Grok key, or Claude Code and the like. Your key stays in Bloop, and **no Raycast Pro is needed**.
+
+- **Ask Bloop AI**: “what do I need to reply to today?”
+- On any email, in the Actions menu: **Summarize** (⌘Y), **Suggest Replies** (three short replies, each opening the reply form already written) and **Ask About This Email** (⇧⌘A).
+
+Bloop's AI only looks through your mail to answer: from Raycast it never sends or changes anything. It needs a Bloop.email newer than 1.7.73; with an older one, the extension asks you to update.
 
 ## Raycast AI
 
@@ -82,7 +92,7 @@ npm run lint    # Raycast's checks, which the Store runs too
 npm run build
 ```
 
-To test against a build of Bloop from Xcode, set **Bloop Command Path** to its `Bloop.email.app`, for example `~/Library/Developer/Xcode/DerivedData/bloop-…/Build/Products/Debug/Bloop.email.app`, and keep that build running.
+The extension uses whichever Bloop.email is open, so a build run from Xcode is picked up by itself. **Bloop Command Path** is only for pointing at a copy that isn't running.
 
 How it's put together:
 
