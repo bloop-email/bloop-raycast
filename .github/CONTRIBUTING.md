@@ -34,4 +34,27 @@ The extension never connects to a mail server. It runs the `bloop` command line 
 - If people will notice the change, add a line to `CHANGELOG.md` under a new `## [Title] - {PR_MERGE_DATE}` heading.
 - Keep to the style around it: Raycast's own components, short plain words in the interface, and an Undo for anything that changes mail.
 
+## Development
+
+```bash
+npm install
+npm run dev     # loads the extension into Raycast, and reloads it on every change
+npm run lint    # Raycast's checks, which the Store runs too
+npm run build
+```
+
+The extension uses whichever Bloop.email is open, so a build run from Xcode is picked up by itself. The **Bloop App** preference is only for pointing at a copy that isn't running.
+
+How it's put together:
+
+- `src/lib/bloop.ts` finds Bloop and runs `bloop … --json`. Every call to Bloop goes through here.
+- `src/lib/types.ts` has the shapes of Bloop's JSON.
+- `src/components/` has the shared screens: the email list, the ⌘K actions, the reader, the conversation, the compose form, and the setup screens.
+- `src/*.tsx` are the commands, one file each, named as in `package.json`.
+- `src/tools/` are the Raycast AI tools, and `src/lib/ai.ts` what they share.
+
+### Publishing
+
+`npm run publish` opens a pull request to [raycast/extensions](https://github.com/raycast/extensions). Raycast reviews it, and once it's merged it's in the Store. Before each release, add an entry to `CHANGELOG.md`.
+
 By contributing, you agree your work is released under the [MIT License](LICENSE).
