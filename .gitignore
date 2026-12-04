@@ -11,5 +11,3 @@ raycast-env.d.ts
 # build output
 /dist
 
-# local end-to-end tests: they send real email
-/.e2e
