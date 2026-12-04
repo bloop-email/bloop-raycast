@@ -96,6 +96,7 @@ export default function FollowUps() {
                       () => bloop.markDone([email.id]),
                       onChange,
                       (emails) => emails.filter((other) => other.id !== email.id),
+                      false,
                     )
                   }
                 />

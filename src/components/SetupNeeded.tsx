@@ -25,6 +25,22 @@ export function SetupNeeded({ error, onRetry }: { error: BloopError; onRetry: ()
           />
         </List>
       );
+    case "app-store":
+      return (
+        <List>
+          <List.EmptyView
+            icon={{ source: "icon.png" }}
+            title="Get Bloop.email from bloop.email"
+            description="The Mac App Store's Bloop.email can't connect to Raycast: Apple doesn't let App Store apps include the command line this extension uses. The copy from bloop.email can."
+            actions={
+              <ActionPanel>
+                <Action.OpenInBrowser title="Get Bloop.email" url={site} />
+                {retry}
+              </ActionPanel>
+            }
+          />
+        </List>
+      );
     case "turned-off":
       return (
         <List>

@@ -6,7 +6,7 @@ Search, read, send and organize your [Bloop.email](https://bloop.email/) mail wi
 
 | Command | What it does |
 |---|---|
-| **Inbox** | Your newest mail from every account, or one account, grouped by day. Press ⌘⌥U for unread only. |
+| **Inbox** | Your newest mail from every account, or one account, grouped by day. Choose Unread in the dropdown for unread only. |
 | **Search Mail** | Bloop's own search, in plain words: “invoice from Stripe this month”, “Ada last week”. |
 | **Ask Bloop AI** | Ask about your mail and get an answer from Bloop's own AI. |
 | **Browse Mailbox** | Flagged, Snoozed, Sent, Drafts, Archive, Spam and All Mail, from every account or one. |
@@ -65,7 +65,7 @@ Unsubscribe shows on newsletters and promotions. Mark as Read and Archive All wo
 
 ## Setup
 
-1. Install [Bloop.email](https://bloop.email/) and add your accounts.
+1. Install [Bloop.email](https://bloop.email/) from bloop.email or with Homebrew (`brew install --cask bloopemail`), and add your accounts. The Mac App Store's copy can't connect to Raycast: Apple doesn't let App Store apps include the command line the extension uses.
 2. In Bloop.email, open **Settings → Command Line** and turn on **Let the command line use your mail**. To send and organize from Raycast, also allow sending and changing emails there.
 3. Open **Inbox** in Raycast.
 

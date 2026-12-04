@@ -26,6 +26,7 @@ import type {
 /** Why a command didn't work, so a screen can say what to do about it. */
 export type Problem =
   | "not-installed" // no Bloop.email on this Mac
+  | "app-store" // the Mac App Store's Bloop, which Apple's rules keep from having a command line
   | "turned-off" // Settings → Command Line is off
   | "outdated" // a Bloop too old for this command
   | "unreachable" // Bloop isn't answering
@@ -45,6 +46,8 @@ export class BloopError extends Error {
 interface Command {
   file: string;
   prefix: string[];
+  /** Bloop from the Mac App Store: it has no command line for the extension to use. */
+  appStore?: boolean;
 }
 
 const apps = ["/Applications/Bloop.email.app", join(homedir(), "Applications/Bloop.email.app")];
@@ -53,6 +56,10 @@ const links = [join(homedir(), ".local/bin/bloop"), "/opt/homebrew/bin/bloop", "
 /** The app's own launcher where there is one: it opens and saves the files people name, which the sandboxed app can't. */
 function fromApp(app: string): Command | undefined {
   const launcher = join(app, "Contents/Helpers/bloop");
+  // The App Store's copy carries Apple's receipt, and no command line: its sandbox doesn't allow one.
+  if (existsSync(join(app, "Contents/_MASReceipt/receipt")) && !existsSync(launcher)) {
+    return { file: "", prefix: [], appStore: true };
+  }
   if (existsSync(launcher)) return { file: launcher, prefix: [] };
   const executable = join(app, "Contents/MacOS/Bloop.email");
   if (existsSync(executable)) return { file: executable, prefix: ["--cli"] };
@@ -100,17 +107,29 @@ function findBloop(): Command | undefined {
 export function run(args: string[], timeout = 60_000): Promise<string> {
   const command = findBloop();
   if (!command) return Promise.reject(new BloopError("Bloop.email isn't installed.", "not-installed"));
+  if (command.appStore) {
+    return Promise.reject(new BloopError("Bloop.email from the Mac App Store can't connect to Raycast.", "app-store"));
+  }
 
   return new Promise((resolve, reject) => {
-    const child = spawn(command.file, [...command.prefix, ...args], { stdio: ["ignore", "pipe", "pipe"], timeout });
+    const child = spawn(command.file, [...command.prefix, ...args], { stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     let err = "";
+    // At the limit, stop waiting and stop the command, even if it's holding its output open, so a
+    // slow Bloop never leaves a spinner going for good.
+    const timer = setTimeout(() => {
+      child.kill("SIGKILL");
+      reject(new BloopError("Bloop.email took too long to answer. Try again in a moment.", "failed"));
+    }, timeout);
     child.stdout.on("data", (chunk) => (out += chunk));
     child.stderr.on("data", (chunk) => (err += chunk));
-    child.on("error", (error) => reject(new BloopError(error.message, "unreachable")));
-    child.on("close", (code, signal) => {
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      reject(new BloopError(error.message, "unreachable"));
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
       if (code === 0) return resolve(out.trim());
-      if (signal) return reject(new BloopError("Bloop.email took too long to answer.", "unreachable"));
       // The last line is the reason; "Opening Bloop.email…" may come before it.
       const message =
         err
@@ -213,7 +232,18 @@ export const snooze = (until: Date, ids: Ids) => change(["snooze", stamp(until),
 export const unsnooze = (ids: Ids) => change(["unsnooze", ...ids]);
 export const unsubscribe = (sender: string, alsoArchive: boolean) =>
   run(["unsubscribe", sender.toLowerCase(), ...(alsoArchive ? ["--archive"] : [])]);
-export const undo = () => run(["undo"]);
+/** Takes back the last change made from Raycast. Bloop allows that only while its Undo lasts, a few seconds. */
+export async function undo(): Promise<string> {
+  try {
+    return await run(["undo"]);
+  } catch (error) {
+    // Bloop's own words are for AI apps ("use move_emails…"): say it for a person.
+    if (error instanceof BloopError && /nothing of yours to undo/i.test(error.message)) {
+      throw new BloopError("Too late to undo from Raycast: it lasts a few seconds. Change it back in Bloop.", "failed");
+    }
+    throw error;
+  }
+}
 export const sync = () => run(["sync"]);
 export const openInBloop = (id: string) => run(["open", id]);
 export const saveAttachments = (id: string) => run(["save", id], 120_000);

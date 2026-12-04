@@ -27,13 +27,20 @@ import { ThreadView } from "./ThreadView";
  */
 export type OnChange = (change: Promise<unknown>, update?: (emails: Email[]) => Email[]) => Promise<void>;
 
-/** Runs a change with a toast that says what happened, with Undo where Bloop can undo it. */
+/**
+ * How a change is taken back from its toast's Undo button: Bloop's own Undo, which only moves have
+ * (archive, trash, junk, a folder, snooze) and only for a few seconds; the opposite change, for what
+ * Bloop can't undo (read, flags, labels); or nothing.
+ */
+export type Undo = "bloop" | { work: () => Promise<string>; update?: (emails: Email[]) => Email[] } | false;
+
+/** Runs a change with a toast that says what happened, with Undo where it can be taken back. */
 export async function perform(
   title: string,
   work: () => Promise<string>,
   onChange: OnChange,
   update?: (emails: Email[]) => Email[],
-  undoable = true,
+  undo: Undo = "bloop",
 ) {
   const toast = await showToast({ style: Toast.Style.Animated, title });
   try {
@@ -42,11 +49,14 @@ export async function perform(
     const message = await promise;
     toast.style = Toast.Style.Success;
     toast.title = message;
-    if (undoable) {
+    if (undo) {
       toast.primaryAction = {
         title: "Undo",
         shortcut: { modifiers: ["cmd"], key: "z" },
-        onAction: () => perform("Undoing…", bloop.undo, onChange, undefined, false),
+        onAction: () =>
+          undo === "bloop"
+            ? perform("Undoing…", bloop.undo, onChange, undefined, false)
+            : perform("Undoing…", undo.work, onChange, undo.update, false),
       };
     }
   } catch (error) {
@@ -201,6 +211,10 @@ export function EmailActions({ email, onChange, group, inDetail, listActions }: 
               () => bloop.mark(email.unread ? "read" : "unread", ids),
               onChange,
               patched(ids, { unread: !email.unread }),
+              {
+                work: () => bloop.mark(email.unread ? "unread" : "read", ids),
+                update: patched(ids, { unread: email.unread }),
+              },
             )
           }
         />
@@ -214,6 +228,10 @@ export function EmailActions({ email, onChange, group, inDetail, listActions }: 
               () => bloop.mark(email.flagged ? "unflagged" : "flagged", ids),
               onChange,
               patched(ids, { flagged: !email.flagged }),
+              {
+                work: () => bloop.mark(email.flagged ? "flagged" : "unflagged", ids),
+                update: patched(ids, { flagged: email.flagged }),
+              },
             )
           }
         />
@@ -248,7 +266,7 @@ export function EmailActions({ email, onChange, group, inDetail, listActions }: 
           <Action
             title="Stop Waiting for a Reply"
             icon={Icon.CheckCircle}
-            onAction={() => perform("Marking done…", () => bloop.markDone(ids), onChange)}
+            onAction={() => perform("Marking done…", () => bloop.markDone(ids), onChange, undefined, false)}
           />
         )}
         <Action
@@ -273,6 +291,7 @@ export function EmailActions({ email, onChange, group, inDetail, listActions }: 
                   () => bloop.mark("read", all),
                   onChange,
                   patched(all, { unread: false }),
+                  { work: () => bloop.mark("unread", all), update: patched(all, { unread: true }) },
                 );
               }}
             />
@@ -440,6 +459,10 @@ function LabelMenu({ email, onChange }: { email: Email; onChange: OnChange }) {
                     ? email.labels.filter((own) => own.toLowerCase() !== name.toLowerCase())
                     : [...email.labels, name],
                 }),
+                {
+                  work: () => bloop.label(name, [email.id], !remove),
+                  update: patched([email.id], { labels: email.labels }),
+                },
               )
             }
           />

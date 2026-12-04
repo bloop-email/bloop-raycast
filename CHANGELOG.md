@@ -2,7 +2,7 @@
 
 ## [Initial Version] - {PR_MERGE_DATE}
 
-- Inbox: every account's mail, or one account's, grouped by day, with unread only on ⌘⌥U
+- Inbox: every account's mail, or one account's, grouped by day, with Unread in the dropdown
 - Search Mail: Bloop's plain-language search
 - Browse Mailbox: Flagged, Snoozed, Sent, Drafts, Archive, Spam and All Mail
 - Compose Email and Quick Send: send now or later, or open as a draft in Bloop, with attachments, templates and signatures
