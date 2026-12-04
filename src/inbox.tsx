@@ -1,7 +1,17 @@
-import { Action, ActionPanel, getPreferenceValues, Icon, Keyboard, List } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  getPreferenceValues,
+  Icon,
+  Keyboard,
+  launchCommand,
+  LaunchType,
+  List,
+} from "@raycast/api";
 import { useCachedPromise, useCachedState } from "@raycast/utils";
+import { useState } from "react";
 import { ComposeForm } from "./components/ComposeForm";
-import { changer, EmailSections } from "./components/EmailList";
+import { changer, EmailSections, matches } from "./components/EmailList";
 import { needsSetup, SetupNeeded, toastUnlessSetup } from "./components/SetupNeeded";
 import * as bloop from "./lib/bloop";
 
@@ -10,6 +20,7 @@ export default function Inbox() {
   const { showPreview } = getPreferenceValues<Preferences>();
   const [account, setAccount] = useCachedState("inbox-account", "");
   const [unreadOnly, setUnreadOnly] = useCachedState("inbox-unread-only", false);
+  const [filter, setFilter] = useState("");
 
   const { data: accounts } = useCachedPromise(bloop.listAccounts, [], { onError: () => undefined });
   const { data, isLoading, error, revalidate, mutate } = useCachedPromise(
@@ -50,34 +61,67 @@ export default function Inbox() {
   return (
     <List
       isLoading={isLoading}
-      isShowingDetail={showPreview && emails.length > 0}
+      isShowingDetail={showPreview && emails.some((email) => matches(email, filter))}
+      filtering={false}
+      searchText={filter}
+      onSearchTextChange={setFilter}
       searchBarPlaceholder={unreadOnly ? "Filter unread emails…" : "Filter emails…"}
       navigationTitle={unreadOnly ? "Inbox · Unread" : "Inbox"}
       searchBarAccessory={
-        <List.Dropdown tooltip="Account" value={account} onChange={setAccount}>
-          <List.Dropdown.Item title="All Inboxes" value="" icon={Icon.Tray} />
-          {accounts && accounts.length > 1 && (
-            <List.Dropdown.Section title="Accounts">
-              {accounts.map((one) => (
+        <List.Dropdown
+          tooltip="Show"
+          value={`${account}|${unreadOnly ? "unread" : "all"}`}
+          onChange={(value) => {
+            const [nextAccount, show] = value.split("|");
+            setAccount(nextAccount);
+            setUnreadOnly(show === "unread");
+          }}
+        >
+          <List.Dropdown.Section title="All Inboxes">
+            <List.Dropdown.Item title="All Inboxes" value="|all" icon={Icon.Tray} />
+            <List.Dropdown.Item title="Unread" value="|unread" icon={Icon.CircleFilled} />
+          </List.Dropdown.Section>
+          {accounts &&
+            accounts.length > 1 &&
+            accounts.map((one) => (
+              <List.Dropdown.Section key={one.email} title={one.email}>
+                <List.Dropdown.Item title={one.email} value={`${one.email}|all`} icon={Icon.Person} />
                 <List.Dropdown.Item
-                  key={one.email}
-                  title={one.unread_in_inbox ? `${one.email} (${one.unread_in_inbox})` : one.email}
-                  value={one.email}
-                  icon={Icon.Person}
+                  title={`Unread · ${one.email}${one.unread_in_inbox ? ` (${one.unread_in_inbox})` : ""}`}
+                  value={`${one.email}|unread`}
+                  icon={Icon.CircleFilled}
                 />
-              ))}
-            </List.Dropdown.Section>
-          )}
+              </List.Dropdown.Section>
+            ))}
         </List.Dropdown>
       }
     >
       <List.EmptyView
         icon={Icon.CheckCircle}
-        title={unreadOnly ? "Nothing unread" : "You're all caught up"}
-        description={unreadOnly ? "Press ⌘⌥U to see every email." : "Your inbox is empty."}
-        actions={<ActionPanel>{listActions}</ActionPanel>}
+        title={filter ? "No matches" : unreadOnly ? "Nothing unread" : "You're all caught up"}
+        description={
+          filter
+            ? "These are the newest 50 emails. Search Mail looks through all of them."
+            : unreadOnly
+              ? "Choose All Inboxes at the top right to see every email."
+              : "Your inbox is empty."
+        }
+        actions={
+          <ActionPanel>
+            {filter && (
+              <Action
+                title={`Search All Mail for “${filter}”`}
+                icon={Icon.MagnifyingGlass}
+                onAction={() =>
+                  launchCommand({ name: "search-mail", type: LaunchType.UserInitiated, arguments: { query: filter } })
+                }
+              />
+            )}
+            {listActions}
+          </ActionPanel>
+        }
       />
-      <EmailSections emails={emails} onChange={changer(mutate)} listActions={listActions} />
+      <EmailSections emails={emails} filter={filter} onChange={changer(mutate)} listActions={listActions} />
     </List>
   );
 }

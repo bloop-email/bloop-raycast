@@ -1,10 +1,22 @@
-import { getPreferenceValues } from "@raycast/api";
-import { spawn } from "node:child_process";
+import { getPreferenceValues, open } from "@raycast/api";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { stamp } from "./format";
-import type { Account, AccountFolders, Email, FullEmail, Signatures, Templates, ThreadEmail } from "./types";
+import type {
+  Account,
+  AccountFolders,
+  Email,
+  FollowUp,
+  FullEmail,
+  OutboxEmail,
+  Signatures,
+  Subscription,
+  Template,
+  Templates,
+  ThreadEmail,
+} from "./types";
 
 /**
  * Talks to Bloop.email through its own command line, `bloop`, which asks the running app (and opens it
@@ -46,11 +58,33 @@ function fromApp(app: string): Command | undefined {
   if (existsSync(executable)) return { file: executable, prefix: ["--cli"] };
 }
 
-function findBloop(): Command | undefined {
-  const custom = getPreferenceValues<Preferences>()
+/** The Bloop Command Path preference, with ~ expanded and no trailing slash. */
+function customPath(): string | undefined {
+  const path = getPreferenceValues<Preferences>()
     .customBloopPath?.trim()
-    .replace(/^~(?=\/)/, homedir());
+    .replace(/^~(?=\/)/, homedir())
+    .replace(/\/+$/, "");
+  return path || undefined;
+}
+
+/** The Bloop.email that's open, if one is: with a build from Xcode beside an installed copy, that's the one in use. */
+function runningApp(): string | undefined {
+  try {
+    const executables = execFileSync("/bin/ps", ["-axo", "comm="], { encoding: "utf8", timeout: 2_000 }).split("\n");
+    const running = executables.find((line) => line.trim().endsWith(".app/Contents/MacOS/Bloop.email"));
+    return running?.trim().replace(/\/Contents\/MacOS\/Bloop\.email$/, "");
+  } catch {
+    return undefined;
+  }
+}
+
+/** The Bloop to ask: the one named in preferences, else the one that's open, else the one installed. */
+function findBloop(): Command | undefined {
+  const custom = customPath();
   if (custom) return custom.endsWith(".app") ? fromApp(custom) : { file: custom, prefix: [] };
+  const running = runningApp();
+  const command = running && fromApp(running);
+  if (command) return command;
   for (const app of apps) {
     const command = fromApp(app);
     if (command) return command;
@@ -91,7 +125,7 @@ export function run(args: string[], timeout = 60_000): Promise<string> {
 
 function problem(code: number | null, message: string): Problem {
   if (/command line is turned off/i.test(message)) return "turned-off";
-  if (/There's no command/i.test(message)) return "outdated";
+  if (/There's no command|Unknown tool: (ask_ai|summarize_email|suggest_replies)/i.test(message)) return "outdated";
   if (code === 3) return "unreachable";
   return "failed";
 }
@@ -145,6 +179,22 @@ export const listFolders = (account?: string) =>
 export const listLabels = () => json<string[]>(["labels"]);
 export const listSignatures = (account: string) => json<Signatures>(["signatures", `--account=${account}`]);
 export const listTemplates = () => json<Templates>(["templates"]);
+export const getTemplate = (id: string) => json<Template & { body: string }>(["template", id]);
+export const listOutbox = () => json<OutboxEmail[]>(["outbox"]);
+
+/** Sent emails still waiting for a reply, or why there aren't any: Bloop answers in words when follow-ups are off. */
+export async function listFollowUps(account?: string): Promise<FollowUp[] | { off: string }> {
+  const text = await run(["follow-ups", "--limit=50", ...(account ? [`--account=${account}`] : []), "--json"]);
+  try {
+    return JSON.parse(text) as FollowUp[];
+  } catch {
+    return { off: text };
+  }
+}
+
+/** The 50 senders Bloop lists first: it gives no more than that. */
+export const listSubscriptions = (rarelyOpened = false) =>
+  json<Subscription[]>(["subscriptions", "--limit=50", ...(rarelyOpened ? ["--rarely-opened"] : [])]);
 
 // Organising. Each takes ids and says what it did, like "Archived 3 emails."
 
@@ -167,6 +217,18 @@ export const undo = () => run(["undo"]);
 export const sync = () => run(["sync"]);
 export const openInBloop = (id: string) => run(["open", id]);
 export const saveAttachments = (id: string) => run(["save", id], 120_000);
+
+/** Whether Bloop is open. Background refreshes skip asking a closed Bloop, which would open it. */
+export function isBloopRunning(): Promise<boolean> {
+  return new Promise((resolve) => execFile("/usr/bin/pgrep", ["-x", "Bloop.email"], (error) => resolve(!error)));
+}
+
+/** Brings Bloop forward: the copy the extension uses, when one is set in preferences. */
+export async function openBloop() {
+  const app = customPath()?.endsWith(".app") ? customPath() : runningApp();
+  if (app) return open(app);
+  await open("bloopemail://inbox");
+}
 
 // Writing
 
@@ -210,6 +272,28 @@ export const send = (message: Message) => run(["send", ...options(message), "--y
 export const reply = (id: string, all: boolean, message: Message) =>
   run(["reply", id, ...(all ? ["--all"] : []), ...options(message), "--yes"], 120_000);
 export const forward = (id: string, message: Message) => run(["forward", id, ...options(message), "--yes"], 120_000);
+// Bloop's own AI: the one chosen in Bloop's Settings → AI, with the person's key, which stays in Bloop.
+
+/** Long enough for Bloop's AI, which stops itself at 100 seconds. */
+const aiTimeout = 130_000;
+
+/** Ask AI's answer to a question about the person's mail, about one email when `id` is given. */
+export const askAI = (question: string, id?: string) =>
+  run(["call", "ask_ai", JSON.stringify(id ? { question, id } : { question })], aiTimeout);
+
+/** A short summary of an email, or of its whole conversation. Bloop keeps an email's, so asking again is instant. */
+export const summarize = (id: string, conversation = false) =>
+  run(["call", "summarize_email", JSON.stringify({ id, conversation })], aiTimeout);
+
+/** Three short replies the person might send. */
+export const suggestReplies = async (id: string) =>
+  JSON.parse(await run(["call", "suggest_replies", JSON.stringify({ id }), "--json"], aiTimeout)) as string[];
+
+// Waiting to go
+export const sendNow = (outboxId: string) => run(["send-now", outboxId]);
+export const cancelSend = (outboxId: string) => run(["cancel-send", outboxId, "--yes"]);
+export const reschedule = (outboxId: string, when: Date) => run(["reschedule", outboxId, stamp(when)]);
+
 export const draft = (message: Message, replyTo?: { id: string; all: boolean }) => {
   const args = ["draft", ...options(message)];
   if (replyTo) args.push(`--reply-to=${replyTo.id}`, ...(replyTo.all ? ["--all"] : []));

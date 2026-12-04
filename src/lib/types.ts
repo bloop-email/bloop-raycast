@@ -77,3 +77,34 @@ export interface Templates {
   fields: { field: string; filled_with: string }[];
   templates: Template[];
 }
+
+/** `bloop follow-ups`: a sent email nobody has answered yet. */
+export interface FollowUp extends Email {
+  waiting_since: string;
+}
+
+/** `bloop outbox`: an email scheduled, sending, failed, or still in its Undo Send seconds. */
+export interface OutboxEmail {
+  outbox_id: string;
+  from: string;
+  to: string[];
+  cc: string[];
+  bcc: string[];
+  subject: string;
+  send_at: string;
+  state: "failed" | "sending" | "scheduled" | "undo_send";
+  attachments: string[];
+  preview: string;
+  failure?: string;
+}
+
+/** `bloop subscriptions`: a sender of newsletters or promotions. `sender` is what unsubscribe takes. */
+export interface Subscription {
+  sender: string;
+  name: string;
+  emails: number;
+  opened: number;
+  in_inbox: number;
+  last_email: string;
+  unsubscribed: boolean;
+}

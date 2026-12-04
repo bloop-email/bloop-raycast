@@ -4,8 +4,14 @@
 
 - Inbox: every account's mail, or one account's, grouped by day, with unread only on ⌘⌥U
 - Search Mail: Bloop's plain-language search
-- Compose Email: send now or later, or open as a draft in Bloop, with attachments, templates and signatures
-- Read emails and whole conversations in Raycast
+- Browse Mailbox: Flagged, Snoozed, Sent, Drafts, Archive, Spam and All Mail
+- Compose Email and Quick Send: send now or later, or open as a draft in Bloop, with attachments, templates and signatures
+- Read emails and whole conversations in Raycast, without loading remote images
 - Reply, Reply All and Forward
 - Archive, trash, junk, flag, mark read or unread, snooze, move, label and unsubscribe, each with Undo
-- Mark All as Read and Archive All for a day at a time
+- Follow-Ups: sent emails still waiting for a reply
+- Scheduled & Outbox: send now, reschedule or cancel
+- Subscriptions: open rates, and unsubscribe in a keystroke
+- Templates: preview, and write from one
+- Unread in Menu Bar
+- Raycast AI tools: search, read, summarize, draft, send, reply, forward and organize, asking first for anything that sends or changes mail

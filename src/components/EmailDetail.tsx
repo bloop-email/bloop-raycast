@@ -2,37 +2,33 @@ import { Color, Detail, getPreferenceValues } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { useEffect } from "react";
 import * as bloop from "../lib/bloop";
-import { longWhen, parseAddress } from "../lib/format";
+import { asText, inline, longWhen, parseAddress } from "../lib/format";
 import type { Email } from "../lib/types";
-import { EmailActions, type OnChange } from "./EmailActions";
-
-/** Text as it was written: Markdown's own characters at the start of a line would otherwise restyle it. */
-export function asText(text: string): string {
-  return text.replace(/^(\s*)([#>*+-]|\d+\.)(\s)/gm, "$1\\$2$3");
-}
+import { EmailActions, useLiveEmail, type OnChange } from "./EmailActions";
 
 /** One email in full, with every action. Opening it marks it read, as a mail app does. */
-export function EmailDetail({ email, onChange }: { email: Email; onChange: OnChange }) {
+export function EmailDetail({ email: opened, onChange }: { email: Email; onChange: OnChange }) {
   const { markReadOnOpen } = getPreferenceValues<Preferences>();
+  const [email, live] = useLiveEmail(opened, onChange);
   const { data: full, isLoading } = usePromise(bloop.readEmail, [email.id]);
 
   useEffect(() => {
-    if (markReadOnOpen && email.unread) {
+    if (markReadOnOpen && opened.unread) {
       const read = (emails: Email[]) =>
-        emails.map((other) => (other.id === email.id ? { ...other, unread: false } : other));
-      onChange(bloop.mark("read", [email.id]), read).catch(() => undefined);
+        emails.map((other) => (other.id === opened.id ? { ...other, unread: false } : other));
+      live(bloop.mark("read", [opened.id]), read).catch(() => undefined);
     }
-  }, [email.id]);
+  }, [opened.id]);
 
   const from = parseAddress(email.from);
   const subject = email.subject || "(No Subject)";
-  const body = full ? asText(full.text) || "_This email has no text._" : email.preview;
+  const body = full ? asText(full.text) || "_This email has no text._" : asText(email.preview);
 
   return (
     <Detail
       isLoading={isLoading}
       navigationTitle={subject}
-      markdown={`# ${subject}\n\n${body}`}
+      markdown={`# ${inline(subject)}\n\n${body}`}
       metadata={
         <Detail.Metadata>
           <Detail.Metadata.Label title="From" text={from.name} />
@@ -59,7 +55,7 @@ export function EmailDetail({ email, onChange }: { email: Email; onChange: OnCha
           )}
         </Detail.Metadata>
       }
-      actions={<EmailActions email={email} onChange={onChange} inDetail />}
+      actions={<EmailActions email={email} onChange={live} inDetail />}
     />
   );
 }

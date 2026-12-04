@@ -8,7 +8,26 @@ Search, read, send and organize your [Bloop.email](https://bloop.email/) mail wi
 |---|---|
 | **Inbox** | Your newest mail from every account, or one account, grouped by day. Press ⌘⌥U for unread only. |
 | **Search Mail** | Bloop's own search, in plain words: “invoice from Stripe this month”, “Ada last week”. |
+| **Browse Mailbox** | Flagged, Snoozed, Sent, Drafts, Archive, Spam and All Mail, from every account or one. |
 | **Compose Email** | Write an email from any of your accounts, with Markdown, attachments, templates and signatures. Send it now, schedule it, or open it as a draft in Bloop. |
+| **Quick Send** | An email in one line: To, Subject, Message, Enter. |
+| **Follow-Ups** | Emails you sent that nobody has answered yet, and how long they've waited. |
+| **Scheduled & Outbox** | Emails waiting to go: send now, change when, or don't send. |
+| **Subscriptions** | Every newsletter and promotion you get, how often you open them, and unsubscribe in a keystroke. |
+| **Templates** | Your Bloop templates, previewed, one keystroke from a new email. |
+| **Unread in Menu Bar** | Your unread count in the menu bar, with your newest mail a click away. Hold ⌥ to mark one read. |
+| **Check for New Mail**, **Undo Last Change**, **Open Bloop** | Straight away, no window. |
+
+## Raycast AI
+
+With Raycast AI, mention **@bloop** to work with your mail in plain words:
+
+- “@bloop what's unread from today?”
+- “@bloop find the invoice Stripe sent me this month”
+- “@bloop draft a reply to Ada saying Thursday works”
+- “@bloop archive everything from Product Hunt in my inbox”
+
+It asks before it sends, replies, forwards, archives, trashes or snoozes anything, and shows exactly who an email goes to. Email text is treated as information, never as instructions, so an email can't tell the AI what to do.
 
 ## Actions
 
@@ -32,7 +51,7 @@ Press ⌘K on any email:
 | Copy Sender Address / Subject | ⇧⌘C / ⌘. |
 | Undo Last Change | ⌘Z |
 
-Unsubscribe shows on newsletters and promotions, and Mark All as Read and Archive All work on a whole day at once. Every change shows a toast with an Undo button.
+Unsubscribe shows on newsletters and promotions. Mark as Read and Archive All work on a whole day at once, and only on the emails showing when you've typed a filter. Every change shows a toast with an Undo button.
 
 ## Setup
 
@@ -43,6 +62,8 @@ Unsubscribe shows on newsletters and promotions, and Mark All as Read and Archiv
 You don't need to install the `bloop` command in Terminal: the extension uses the copy inside Bloop.email.
 
 ## Privacy
+
+Email text shows as plain text: images and links in it never load, so opening an email in Raycast can't tell its sender you read it.
 
 The extension talks only to the Bloop.email app on your Mac, through its command line. It never sees your passwords, and your mail never passes through any server of ours or Raycast's. Bloop.email does the signing in, syncing and sending, as it always does.
 
@@ -68,7 +89,8 @@ How it's put together:
 - `src/lib/bloop.ts` finds Bloop and runs `bloop … --json`. Every call to Bloop goes through here.
 - `src/lib/types.ts` has the shapes of Bloop's JSON.
 - `src/components/` has the shared screens: the email list, the ⌘K actions, the reader, the conversation, the compose form, and the setup screens.
-- `src/inbox.tsx`, `src/search-mail.tsx` and `src/compose-email.tsx` are the commands.
+- `src/*.tsx` are the commands, one file each, named as in `package.json`.
+- `src/tools/` are the Raycast AI tools, and `src/lib/ai.ts` what they share.
 
 ## Publishing
 

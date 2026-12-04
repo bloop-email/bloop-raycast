@@ -1,14 +1,12 @@
-import { Action, ActionPanel, Icon, List, open, showToast, Toast } from "@raycast/api";
-import { BloopError } from "../lib/bloop";
+import { Action, ActionPanel, Icon, List, showToast, Toast } from "@raycast/api";
+import { BloopError, openBloop as bringBloopForward } from "../lib/bloop";
 
 const site = "https://bloop.email/";
 
 /** The screen for when Bloop can't be asked: what's wrong, and the one thing that fixes it. */
 export function SetupNeeded({ error, onRetry }: { error: BloopError; onRetry: () => void }) {
   const retry = <Action title="Try Again" icon={Icon.ArrowClockwise} onAction={onRetry} />;
-  const openBloop = (
-    <Action title="Open Bloop.email" icon={Icon.AppWindow} onAction={() => open("bloopemail://inbox")} />
-  );
+  const openBloop = <Action title="Open Bloop.email" icon={Icon.AppWindow} onAction={bringBloopForward} />;
 
   switch (error.problem) {
     case "not-installed":

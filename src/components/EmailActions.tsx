@@ -16,6 +16,7 @@ import { useState } from "react";
 import * as bloop from "../lib/bloop";
 import { parseAddress, shortWhen, snoozeTimes } from "../lib/format";
 import type { Email } from "../lib/types";
+import { AskForm, SuggestRepliesMenu, SummaryView } from "./BloopAI";
 import { ComposeForm } from "./ComposeForm";
 import { EmailDetail } from "./EmailDetail";
 import { ThreadView } from "./ThreadView";
@@ -55,6 +56,25 @@ export async function perform(
   }
 }
 
+/**
+ * An email that keeps up with what's done to it on its own screen, as the list does, so its menu says
+ * "Mark as Unread" once it's read. If Bloop says no, it goes back to how it was.
+ */
+export function useLiveEmail(email: Email, onChange: OnChange): [Email, OnChange] {
+  const [current, setCurrent] = useState(email);
+  const live: OnChange = async (change, update) => {
+    const before = current;
+    if (update) setCurrent((now) => update([now])[0] ?? now);
+    try {
+      await onChange(change, update);
+    } catch (error) {
+      setCurrent(before);
+      throw error;
+    }
+  };
+  return [current, live];
+}
+
 const without = (ids: string[]) => (emails: Email[]) => emails.filter((email) => !ids.includes(email.id));
 const patched = (ids: string[], patch: Partial<Email>) => (emails: Email[]) =>
   emails.map((email) => (ids.includes(email.id) ? { ...email, ...patch } : email));
@@ -67,8 +87,8 @@ const shortcut = (key: Keyboard.KeyEquivalent, ...modifiers: Keyboard.KeyModifie
 interface Props {
   email: Email;
   onChange: OnChange;
-  /** The emails beside it, for Mark All as Read and Archive All. */
-  siblings?: Email[];
+  /** The day it's listed under, with only the emails showing, for Mark All as Read and Archive All. */
+  group?: { title: string; emails: Email[] };
   /** Shown on the email itself, so going back after it leaves the list. */
   inDetail?: boolean;
   /** List-wide actions, like Refresh and Show Unread Only. */
@@ -76,7 +96,7 @@ interface Props {
 }
 
 /** Everything you can do to an email: the ⌘K menu on every list and on the email itself. */
-export function EmailActions({ email, onChange, siblings, inDetail, listActions }: Props) {
+export function EmailActions({ email, onChange, group, inDetail, listActions }: Props) {
   const { pop } = useNavigation();
   const ids = [email.id];
   const sender = parseAddress(email.from);
@@ -85,48 +105,82 @@ export function EmailActions({ email, onChange, siblings, inDetail, listActions 
     if (inDetail) pop();
   };
 
-  const unreadSiblings = siblings?.filter((other) => other.unread) ?? [];
+  const siblings = group?.emails ?? [];
+  const unreadSiblings = siblings.filter((other) => other.unread);
+  const day = group?.title === "Earlier" ? "Earlier" : `from ${group?.title}`;
+  // A draft is for finishing in Bloop, so that's what Enter does.
+  const isDraft = email.mailbox === "drafts";
+  const openAction = (
+    <Action
+      title={isDraft ? "Finish in Bloop" : "Open in Bloop"}
+      icon={isDraft ? Icon.Pencil : Icon.AppWindow}
+      shortcut={isDraft ? undefined : shortcut("o", "cmd")}
+      onAction={() => perform("Opening…", () => bloop.openInBloop(email.id), onChange, undefined, false)}
+    />
+  );
+
+  const reading = (
+    <ActionPanel.Section>
+      {isDraft && openAction}
+      {!inDetail && (
+        <Action.Push title="Read Email" icon={Icon.Eye} target={<EmailDetail email={email} onChange={onChange} />} />
+      )}
+      {!isDraft && openAction}
+      <Action.Push
+        title="View Conversation"
+        icon={Icon.SpeechBubble}
+        shortcut={shortcut("t", "cmd")}
+        target={<ThreadView email={email} onChange={onChange} />}
+      />
+    </ActionPanel.Section>
+  );
+  const respond = (
+    <ActionPanel.Section title="Respond">
+      <Action.Push
+        title="Reply"
+        icon={Icon.Reply}
+        shortcut={shortcut("r", "cmd")}
+        target={<ComposeForm mode="reply" email={email} onSent={() => onChange(Promise.resolve())} />}
+      />
+      <Action.Push
+        title="Reply All"
+        icon={Icon.Reply}
+        shortcut={shortcut("r", "cmd", "shift")}
+        target={<ComposeForm mode="reply-all" email={email} onSent={() => onChange(Promise.resolve())} />}
+      />
+      <Action.Push
+        title="Forward"
+        icon={Icon.ArrowRight}
+        shortcut={shortcut("f", "cmd", "shift")}
+        target={<ComposeForm mode="forward" email={email} onSent={() => onChange(Promise.resolve())} />}
+      />
+      <SuggestRepliesMenu email={email} onSent={() => onChange(Promise.resolve())} />
+    </ActionPanel.Section>
+  );
+  // Bloop's own AI: the one chosen in Bloop's Settings, with no Raycast Pro needed.
+  const ai = (
+    <ActionPanel.Section title="Bloop AI">
+      <Action.Push
+        title="Summarize"
+        icon={Icon.Stars}
+        shortcut={shortcut("y", "cmd")}
+        target={<SummaryView email={email} />}
+      />
+      <Action.Push
+        title="Ask About This Email"
+        icon={Icon.QuestionMarkCircle}
+        shortcut={shortcut("a", "cmd", "shift")}
+        target={<AskForm email={email} />}
+      />
+    </ActionPanel.Section>
+  );
 
   return (
     <ActionPanel title={email.subject || "(No Subject)"}>
-      <ActionPanel.Section>
-        {!inDetail && (
-          <Action.Push title="Read Email" icon={Icon.Eye} target={<EmailDetail email={email} onChange={onChange} />} />
-        )}
-        <Action
-          title="Open in Bloop"
-          icon={Icon.AppWindow}
-          shortcut={shortcut("o", "cmd")}
-          onAction={() => perform("Opening…", () => bloop.openInBloop(email.id), onChange, undefined, false)}
-        />
-        <Action.Push
-          title="View Conversation"
-          icon={Icon.SpeechBubble}
-          shortcut={shortcut("t", "cmd")}
-          target={<ThreadView email={email} onChange={onChange} />}
-        />
-      </ActionPanel.Section>
-
-      <ActionPanel.Section title="Respond">
-        <Action.Push
-          title="Reply"
-          icon={Icon.Reply}
-          shortcut={shortcut("r", "cmd")}
-          target={<ComposeForm mode="reply" email={email} onSent={() => onChange(Promise.resolve())} />}
-        />
-        <Action.Push
-          title="Reply All"
-          icon={Icon.Reply}
-          shortcut={shortcut("r", "cmd", "shift")}
-          target={<ComposeForm mode="reply-all" email={email} onSent={() => onChange(Promise.resolve())} />}
-        />
-        <Action.Push
-          title="Forward"
-          icon={Icon.ArrowRight}
-          shortcut={shortcut("f", "cmd", "shift")}
-          target={<ComposeForm mode="forward" email={email} onSent={() => onChange(Promise.resolve())} />}
-        />
-      </ActionPanel.Section>
+      {/* On an open email, Reply is the button in the bar, where a mail client keeps it; in a list, Enter reads. */}
+      {inDetail ? respond : reading}
+      {inDetail ? reading : respond}
+      {ai}
 
       <ActionPanel.Section title="Organize">
         {email.mailbox !== "archive" && (
@@ -206,16 +260,16 @@ export function EmailActions({ email, onChange, siblings, inDetail, listActions 
         />
       </ActionPanel.Section>
 
-      {(unreadSiblings.length > 1 || (siblings && siblings.length > 1)) && (
-        <ActionPanel.Section title="Everything Listed">
+      {group && siblings.length > 1 && (
+        <ActionPanel.Section title={group.title}>
           {unreadSiblings.length > 0 && (
             <Action
-              title={`Mark All as Read (${unreadSiblings.length})`}
+              title={`Mark ${unreadSiblings.length} ${day} as Read`}
               icon={Icon.CheckList}
               onAction={() => {
                 const all = unreadSiblings.map((other) => other.id);
                 return perform(
-                  "Marking all as read…",
+                  "Marking as read…",
                   () => bloop.mark("read", all),
                   onChange,
                   patched(all, { unread: false }),
@@ -223,19 +277,19 @@ export function EmailActions({ email, onChange, siblings, inDetail, listActions 
               }}
             />
           )}
-          {siblings && siblings.length > 1 && (
+          {email.mailbox !== "archive" && (
             <Action
-              title={`Archive All (${siblings.length})`}
+              title={`Archive All ${siblings.length} ${day}`}
               icon={Icon.Tray}
               onAction={async () => {
                 const sure = await confirmAlert({
                   title: `Archive ${siblings.length} emails?`,
-                  message: "Everything listed here goes to the Archive. You can undo it straight after.",
+                  message: `The ${siblings.length} emails showing under ${group.title} go to the Archive. You can undo it straight after.`,
                   primaryAction: { title: "Archive All", style: Alert.ActionStyle.Destructive },
                 });
                 if (!sure) return;
                 const all = siblings.map((other) => other.id);
-                await perform("Archiving all…", () => bloop.archive(all), onChange, without(all));
+                await perform("Archiving…", () => bloop.archive(all), onChange, without(all));
               }}
             />
           )}

@@ -7,7 +7,19 @@ updates:
     groups:
       raycast:
         patterns: ["@raycast/*"]
+    ignore:
+      # Raycast's build tools expect TypeScript 5. Move to a new major when Raycast's own template does.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Kept in step with the React that Raycast runs.
+      - dependency-name: react
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
