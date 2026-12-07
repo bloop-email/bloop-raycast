@@ -1,6 +1,10 @@
 # Bloop Changelog
 
-## [Initial Version] - {PR_MERGE_DATE}
+## [Store Screenshots] - {PR_MERGE_DATE}
+
+- New Store screenshots on Bloop.email's own artwork
+
+## [Initial Version] - 2026-12-07
 
 - Inbox: every account's mail, or one account's, grouped by day, with Unread in the dropdown
 - Search Mail: Bloop's plain-language search
