@@ -6,7 +6,7 @@
 - Open in Bloop brings Bloop to the front with the email, from the menu bar, lists and widgets
 - Inbox and Browse Mailbox can open straight on what a widget shows: one account's unread mail, Snoozed or Starred
 
-## [Store Screenshots] - {PR_MERGE_DATE}
+## [Store Screenshots] - 2026-12-07
 
 - New Store screenshots on Bloop.email's own artwork
 
