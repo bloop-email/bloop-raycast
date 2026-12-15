@@ -29,11 +29,11 @@ Add them above Raycast's search bar: open Raycast, type **Manage Widgets** and c
 | **Unread Mail**       | How many are unread, in every inbox and in each account. Click one to open its unread mail.                                         |
 | **Latest Mail**       | Your newest unread emails. Click one to open it in Bloop, or mark it read.                                                          |
 | **Waiting for Reply** | Emails you sent that nobody has answered, and how long they've waited.                                                              |
-| **Coming Up**         | Emails scheduled to send and snoozed emails coming back, soonest first, with any that failed to send on top.                        |
+| **Upcoming**          | Emails scheduled to send and snoozed emails coming back, soonest first, with any that failed to send on top.                        |
 | **Starred**           | Your starred emails. Open one, or unstar it when it's done.                                                                         |
 | **Inbox Zero**        | A ring that fills as you clear today's unread mail.                                                                                 |
 
-Two good sets of four: **Daily Brief, Unread Mail, Latest Mail, Waiting for Reply** for every day, or **Daily Brief, Starred, Coming Up, Inbox Zero** to stay on top of things.
+Two good sets of four: **Daily Brief, Unread Mail, Latest Mail, Waiting for Reply** for every day, or **Daily Brief, Starred, Upcoming, Inbox Zero** to stay on top of things.
 
 ## Bloop AI
 

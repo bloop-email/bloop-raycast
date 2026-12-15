@@ -814,7 +814,7 @@
     },
     {
       "name": "coming-up",
-      "title": "Coming Up",
+      "title": "Upcoming",
       "description": "Emails scheduled to send and snoozed emails coming back, soonest first, and any that failed to send.",
       "interval": "5m"
     },
